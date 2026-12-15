@@ -4,10 +4,12 @@ One pipeline for software work requests: a requester fills in a form from a link
 
 ## Run it
 
-Needs Node.js 22.
+Needs Node.js 22 and a PostgreSQL database. Copy `.env.example` to `.env` and fill it in.
 
 ```bash
 npm install
+npm run db:migrate
+npm run db:seed
 npm run dev
 ```
 
@@ -25,3 +27,6 @@ Open http://localhost:3000.
 - [Requirements](docs/REQUIREMENTS.md): what the system does
 - [Phases](docs/PHASES.md): the order we build it in
 - [Lesson 1: Project setup](docs/learn/01-project-setup.md): how the setup works
+- [Lesson 2: The database](docs/learn/02-database.md)
+- [Lesson 3: Login and roles](docs/learn/03-login-and-roles.md)
+- [Lesson 4: Deployment](docs/learn/04-deployment.md)
