@@ -1,0 +1,34 @@
+// The shape of our database. Each "model" is one table.
+// After changing this file, run: npm run db:migrate
+
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+// Requesters are not here: they use a link and never log in.
+enum Role {
+  MANAGER
+  DEVELOPER
+}
+
+model User {
+  id           String   @id @default(cuid())
+  name         String
+  email        String   @unique
+  passwordHash String // scrambled password, never the real one
+  role         Role
+  active       Boolean  @default(true) // false = cannot log in
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+}
+
+model Department {
+  id        String   @id @default(cuid())
+  name      String   @unique
+  createdAt DateTime @default(now())
+}

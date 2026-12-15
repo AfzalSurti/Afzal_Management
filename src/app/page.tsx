@@ -1,5 +1,7 @@
 // This file is the home page. The folder "app" + file "page.tsx" = the URL "/".
 
+import Link from "next/link";
+
 // Plain data: one object per type of user in our system.
 const roles = [
   {
@@ -28,12 +30,22 @@ export default function HomePage() {
       <ul className="mt-10 grid gap-4 sm:grid-cols-3">
         {/* .map() turns each role object into one card. */}
         {roles.map((role) => (
-          <li key={role.name} className="rounded-lg border border-gray-400/40 p-5">
+          <li
+            key={role.name}
+            className="rounded-lg border border-gray-400/40 p-5"
+          >
             <h2 className="font-semibold">{role.name}</h2>
             <p className="mt-2 text-sm opacity-75">{role.job}</p>
           </li>
         ))}
       </ul>
+
+      <Link
+        href="/login"
+        className="mt-10 inline-block rounded-md bg-blue-700 px-4 py-2 font-medium text-white hover:bg-blue-800"
+      >
+        Log in
+      </Link>
     </main>
   );
 }

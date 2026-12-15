@@ -1,0 +1,22 @@
+[Unit]
+Description=Work Request Management (mgmt.geoapp.in, 127.0.0.1:3400)
+After=network-online.target postgresql.service
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=appuser
+Group=appuser
+WorkingDirectory=/var/www/afzal-mgmt
+Environment=NODE_ENV=production
+ExecStart=/usr/bin/node node_modules/next/dist/bin/next start -p 3400 -H 127.0.0.1
+Restart=always
+RestartSec=3
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=full
+ProtectHome=read-only
+MemoryMax=1G
+
+[Install]
+WantedBy=multi-user.target
