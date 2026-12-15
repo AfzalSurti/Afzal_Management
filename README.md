@@ -1,1 +1,27 @@
-# Afzal_Management
+# Work Request Management
+
+One pipeline for software work requests: a requester fills in a form from a link, a manager approves and orders it, and a developer builds it and logs daily progress.
+
+## Run it
+
+Needs Node.js 22.
+
+```bash
+npm install
+npm run dev
+```
+
+Open http://localhost:3000.
+
+| Command | What it does |
+|---|---|
+| `npm run dev` | Runs the app while you code; the page updates when you save |
+| `npm run lint` | Checks the code for common mistakes |
+| `npm run build` | Checks types and builds the version for real users |
+| `npm start` | Runs the built version |
+
+## Documents
+
+- [Requirements](docs/REQUIREMENTS.md): what the system does
+- [Phases](docs/PHASES.md): the order we build it in
+- [Lesson 1: Project setup](docs/learn/01-project-setup.md): how the setup works
