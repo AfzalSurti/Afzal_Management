@@ -62,12 +62,13 @@ The starter was created in a temporary folder and copied here, because npm packa
 | `src/app/login/page.tsx` | `/login` |
 | `src/app/r/[token]/page.tsx` | `/r/anything` |
 
-Only the first exists today. `[token]` means "this part changes", which is how each requester will get a personal link.
+- `[token]` means "this part changes". That is how each requester gets a personal link.
+- A folder in round brackets, like `(staff)`, only groups pages. It is not part of the URL, so `src/app/(staff)/tasks/page.tsx` is `/tasks`.
 
 ## 6. Reading our home page
 
 ```tsx
-const roles = [{ name: "Requester", job: "Opens a personal link..." }];
+const steps = [{ title: "Request", text: "A department describes..." }];
 ```
 
 A list of objects. This is plain data, separate from how it looks.
@@ -81,14 +82,32 @@ export default function HomePage() {
 A component: a function that returns what to show. The HTML-like code is called **JSX**. `export default` lets Next.js find it.
 
 ```tsx
-{roles.map((role) => (
-  <li key={role.name}>{role.name}</li>
+{steps.map((step) => (
+  <li key={step.title}>{step.title}</li>
 ))}
 ```
 
 - `{ }` inside JSX means "run JavaScript here".
 - `.map()` turns every item in the list into one `<li>`.
 - `key` gives each item a unique name so React can track it.
+
+### The frame: `layout.tsx`
+
+`page.tsx` is the inside of one page. `layout.tsx` is the frame around many pages. The page arrives as `children`:
+
+```tsx
+<html lang="en">
+  <body>{children}</body>
+</html>
+```
+
+We have two frames: `src/app/layout.tsx` around everything, and `src/app/(staff)/layout.tsx`, which adds the menu for people who are logged in.
+
+### The colours: `globals.css`
+
+Every colour has a name that says what it is *for*: `canvas` (background), `ink` (text), `accent` (our green), `bad` (errors). Each name has a light and a dark value, and the computer's setting decides which one is used. Pages only use the names, so changing one line changes the whole app.
+
+In a page you write Tailwind classes such as `text-muted` or `p-4`. Things we repeat everywhere, like buttons, have one short class: `btn btn-primary`.
 
 ## 7. Git and GitHub
 
@@ -109,7 +128,7 @@ Passwords and keys go in a file called `.env`. Our `.gitignore` blocks it, so it
 
 1. Run `npm run dev` and open http://localhost:3000.
 2. In `src/app/page.tsx`, change the heading text and save. Watch the browser update.
-3. Add a fourth object to `roles`. A fourth card appears without any new JSX.
+3. Add a fifth object to `steps`. A fifth step appears without any new JSX.
 4. Create `src/app/hello/page.tsx` with a small component and open `/hello`.
 5. Run `git diff` to see your changes, then `git restore .` to undo the edits. **This permanently discards every uncommitted edit.** It doesn't remove new files, so delete the `hello` folder yourself.
 

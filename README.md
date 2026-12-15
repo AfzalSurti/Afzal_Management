@@ -30,3 +30,9 @@ Open http://localhost:3000.
 - [Lesson 2: The database](docs/learn/02-database.md)
 - [Lesson 3: Login and roles](docs/learn/03-login-and-roles.md)
 - [Lesson 4: Deployment](docs/learn/04-deployment.md)
+- [Lesson 5: How a request travels](docs/learn/05-requests.md)
+- [Lesson 6: Daily work, messages and reports](docs/learn/06-daily-work-and-reports.md)
+
+## Email (optional)
+
+Notifications always appear inside the app. To also send them by email, fill in the `SMTP_` lines in `.env` and restart.

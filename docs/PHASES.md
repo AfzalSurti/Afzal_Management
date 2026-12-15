@@ -2,6 +2,8 @@
 
 Companion to [REQUIREMENTS.md](REQUIREMENTS.md). Each phase ends with something working that can be shown to the manager.
 
+**Status, 15 December 2026:** phases 0 to 4 are built. We made two choices differently from the plan below: the calendar and the screens are our own code instead of FullCalendar and shadcn/ui, so there is less to install and learn. Email works, but stays off until the SMTP settings are filled in.
+
 ## Tech stack (proposed)
 
 | Layer | Choice | Why |

@@ -13,7 +13,7 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "Work Request Management",
+  title: { default: "Work Requests", template: "%s · Work Requests" },
   description: "Request, approve, build and track software work",
 };
 

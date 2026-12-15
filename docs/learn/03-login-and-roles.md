@@ -13,7 +13,7 @@ After this lesson you can follow a login from the button to the dashboard, and p
 2. `actions.ts` (server) calls `signIn`.
 3. `authorize` in `src/auth.ts` finds the user and compares the password with the stored hash.
 4. If it matches, **Auth.js** puts an encrypted cookie in the browser. It holds your user id and lasts 8 hours.
-5. You go to `/dashboard`, which sends a manager to `/manager` and a developer to `/developer`.
+5. You go to `/dashboard`. The page reads your role and shows the manager's or the developer's version.
 
 On every later page, the browser sends the cookie back and the server knows who you are.
 
@@ -24,22 +24,22 @@ On every later page, the browser sends the cookie back and the server knows who 
 | Runs | On the server | Also in the browser |
 | Can read the database | Yes | No |
 | Can react to typing and clicks | No | Yes |
-| Our example | `manager/page.tsx` | `login-form.tsx` |
+| Our example | `(staff)/tasks/page.tsx` | `login-form.tsx` |
 
 `"use server"` at the top of `actions.ts` marks **server actions**: functions a form can call, which run on the server. Anyone can call them, so each one must check its own input and permissions.
 
 ## 4. Protecting a page
 
 ```tsx
-export default async function ManagerPage() {
+export default async function ReportsPage() {
   const user = await requireRole("MANAGER");
   ...
 }
 ```
 
-`requireRole` is in `src/lib/session.ts`. Not logged in: you go to `/login`. Wrong role: you go to your own area.
+`requireRole` is in `src/lib/session.ts`. Not logged in: you go to `/login`. Wrong role: you go to `/dashboard`. When both roles may open a page, we use `requireUser()` instead.
 
-We check in the layout **and** the page, because Next.js does not re-run a layout on every click. Hiding a menu item is not protection; the server check is.
+We check in the layout **and** in every page and action, because Next.js does not re-run a layout on every click. Hiding a menu item is not protection; the server check is.
 
 ## 5. Why these functions?
 
@@ -58,13 +58,13 @@ We check in the layout **and** the page, because Next.js does not re-run a layou
 
 ## 7. Try it yourself
 
-1. Log in as the developer and open `/manager`. Where do you land, and which line did that?
-2. Add `{ label: "Reports" }` to the menu in `src/app/manager/layout.tsx`. Why does it say "Soon"?
+1. Log in as the developer and open `/reports`. Where do you land, and which line did that?
+2. Add `{ label: "Reports", href: "/reports" }` to the developer's menu in `src/app/(staff)/layout.tsx`. Can the developer read the reports now?
 
 <details>
 <summary>Answers</summary>
 
-1. On `/developer`. `requireRole` sends you to `/dashboard`, which sends you to your own area.
-2. It has no `href`, so `AppShell` shows it as a page we haven't built yet.
+1. On `/dashboard`. The line `await requireRole("MANAGER")` in the reports page did it.
+2. No. The link appears, but the page still checks the role. A menu is not protection.
 
 </details>

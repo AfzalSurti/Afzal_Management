@@ -3,9 +3,6 @@
 import { useActionState } from "react";
 import { login, type LoginState } from "./actions";
 
-const inputStyle =
-  "mt-1 w-full rounded-md border border-gray-500/60 bg-transparent px-3 py-2";
-
 export function LoginForm() {
   // state   = what the server action returned last time
   // action  = what the form calls on submit
@@ -16,7 +13,7 @@ export function LoginForm() {
   );
 
   return (
-    <form action={action} className="mt-8 space-y-5">
+    <form action={action} className="mt-6 space-y-5">
       <label className="block text-sm font-medium">
         Email
         <input
@@ -25,7 +22,7 @@ export function LoginForm() {
           autoComplete="username"
           defaultValue={state.email}
           required
-          className={inputStyle}
+          className="input"
         />
       </label>
 
@@ -36,20 +33,20 @@ export function LoginForm() {
           type="password"
           autoComplete="current-password"
           required
-          className={inputStyle}
+          className="input"
         />
       </label>
 
       {state.error && (
-        <p role="alert" className="text-sm text-red-700 dark:text-red-400">
+        <p
+          role="alert"
+          className="rounded-md bg-bad-soft px-3 py-2 text-sm text-bad"
+        >
           {state.error}
         </p>
       )}
 
-      <button
-        disabled={pending}
-        className="w-full rounded-md bg-blue-700 px-4 py-2 font-medium text-white hover:bg-blue-800 disabled:opacity-60"
-      >
+      <button disabled={pending} className="btn btn-primary w-full">
         {pending ? "Logging in…" : "Log in"}
       </button>
     </form>

@@ -43,3 +43,6 @@ next-env.d.ts
 
 # generated database client
 /src/generated
+
+# files sent by requesters
+/uploads

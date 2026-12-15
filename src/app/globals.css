@@ -1,26 +1,166 @@
 @import "tailwindcss";
 
+/* Design tokens: every colour in the app comes from this list. */
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
-}
+  color-scheme: light dark;
+  --canvas: #f4f7f5;
+  --surface: #ffffff;
+  --sunken: #ebf0ed;
+  --line: #d8e0dc;
+  --line-strong: #84938c;
+  --ink: #15201b;
+  --muted: #55635c;
+  --accent: #0b6b55;
+  --accent-hover: #08533f;
+  --accent-soft: #dff0ea;
+  --on-accent: #ffffff;
 
-@theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+  --info: #1d5591;
+  --info-soft: #e1ecf8;
+  --warn: #7d4e00;
+  --warn-soft: #fbedcf;
+  --good: #17663a;
+  --good-soft: #dcf1e3;
+  --bad: #a3261f;
+  --bad-soft: #fbe4e1;
 }
 
 @media (prefers-color-scheme: dark) {
   :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
+    --canvas: #0f1412;
+    --surface: #171e1b;
+    --sunken: #202925;
+    --line: #2d3833;
+    --line-strong: #6f8078;
+    --ink: #e7eeea;
+    --muted: #a1b0a8;
+    --accent: #52c9a8;
+    --accent-hover: #74d9bd;
+    --accent-soft: #17362d;
+    --on-accent: #06231b;
+
+    --info: #93c1f2;
+    --info-soft: #1a2e45;
+    --warn: #f0c269;
+    --warn-soft: #3a2c10;
+    --good: #83d5a1;
+    --good-soft: #173424;
+    --bad: #f5a29b;
+    --bad-soft: #431d1a;
   }
 }
 
-body {
-  font-family: var(--font-geist-sans), Arial, sans-serif;
-  background: var(--background);
-  color: var(--foreground);
+/* Gives each token a Tailwind class, such as bg-surface or text-muted. */
+@theme inline {
+  --color-canvas: var(--canvas);
+  --color-surface: var(--surface);
+  --color-sunken: var(--sunken);
+  --color-line: var(--line);
+  --color-line-strong: var(--line-strong);
+  --color-ink: var(--ink);
+  --color-muted: var(--muted);
+  --color-accent: var(--accent);
+  --color-accent-hover: var(--accent-hover);
+  --color-accent-soft: var(--accent-soft);
+  --color-on-accent: var(--on-accent);
+  --color-info: var(--info);
+  --color-info-soft: var(--info-soft);
+  --color-warn: var(--warn);
+  --color-warn-soft: var(--warn-soft);
+  --color-good: var(--good);
+  --color-good-soft: var(--good-soft);
+  --color-bad: var(--bad);
+  --color-bad-soft: var(--bad-soft);
+  --font-sans: var(--font-geist-sans), Arial, sans-serif;
+}
+
+@layer base {
+  body {
+    background: var(--canvas);
+    color: var(--ink);
+    font-family: var(--font-geist-sans), Arial, sans-serif;
+  }
+  :focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+  }
+  h1,
+  h2,
+  h3 {
+    text-wrap: balance;
+  }
+  button:not(:disabled),
+  summary {
+    cursor: pointer;
+  }
+}
+
+@layer components {
+  .btn {
+    @apply inline-flex min-h-10 items-center justify-center gap-2 rounded-md border border-transparent px-4 py-2 text-sm font-medium whitespace-nowrap transition-colors disabled:cursor-default disabled:opacity-60;
+  }
+  .btn-primary {
+    @apply bg-accent text-on-accent hover:bg-accent-hover;
+  }
+  .btn-quiet {
+    @apply border-line-strong/60 bg-surface hover:bg-sunken;
+  }
+  .btn-danger {
+    @apply border-bad/50 text-bad hover:bg-bad-soft;
+  }
+  .btn-small {
+    @apply min-h-8 px-3 py-1;
+  }
+  .input {
+    @apply mt-1.5 block min-h-10 w-full rounded-md border border-line-strong bg-surface px-3 py-2 text-base font-normal sm:text-sm;
+  }
+  .card {
+    @apply rounded-lg border border-line bg-surface;
+  }
+  .link {
+    @apply font-medium text-accent underline-offset-2 hover:underline;
+  }
+  .table-wrap {
+    @apply overflow-x-auto rounded-lg border border-line bg-surface;
+  }
+  .table-wrap table {
+    @apply w-full text-left text-sm;
+  }
+  .table-wrap th {
+    @apply border-b border-line px-4 py-2.5 font-medium whitespace-nowrap text-muted;
+  }
+  .table-wrap td {
+    @apply border-b border-line px-4 py-3 align-top;
+  }
+  .table-wrap tbody tr:last-child td {
+    @apply border-b-0;
+  }
+  /* On a phone every table row becomes a small block, so nothing is hidden. */
+  @media (width < 48rem) {
+    .table-wrap thead {
+      @apply sr-only;
+    }
+    .table-wrap table,
+    .table-wrap tbody {
+      @apply block;
+    }
+    .table-wrap tr {
+      @apply flex flex-wrap items-center gap-x-4 gap-y-2 border-b border-line p-4 last:border-b-0;
+    }
+    .table-wrap td {
+      @apply border-b-0 p-0;
+    }
+    .table-wrap td:first-child {
+      @apply w-full;
+    }
+  }
+}
+
+@media print {
+  :root {
+    color-scheme: light;
+  }
+  .no-print {
+    display: none !important;
+  }
 }

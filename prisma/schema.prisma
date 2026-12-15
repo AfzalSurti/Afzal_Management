@@ -10,6 +10,8 @@ datasource db {
   provider = "postgresql"
 }
 
+// ---------- People ----------
+
 // Requesters are not here: they use a link and never log in.
 enum Role {
   MANAGER
@@ -25,10 +27,207 @@ model User {
   active       Boolean  @default(true) // false = cannot log in
   createdAt    DateTime @default(now())
   updatedAt    DateTime @updatedAt
+
+  links         RequestLink[]
+  tasks         WorkRequest[]
+  messages      Message[]
+  activities    Activity[]
+  dailyLogs     DailyLog[]
+  notifications Notification[]
 }
 
 model Department {
   id        String   @id @default(cuid())
   name      String   @unique
   createdAt DateTime @default(now())
+
+  links RequestLink[]
+}
+
+// ---------- Requests ----------
+
+enum RequestStatus {
+  SUBMITTED
+  INFO_NEEDED
+  REJECTED
+  APPROVED
+  IN_PROGRESS
+  ON_HOLD
+  COMPLETED
+  REOPENED
+  CLOSED
+}
+
+enum Priority {
+  LOW
+  MEDIUM
+  HIGH
+  CRITICAL
+}
+
+enum WorkType {
+  NEW_SOFTWARE
+  DASHBOARD
+  REPORT
+  ENHANCEMENT
+  BUG_FIX
+  OTHER
+}
+
+// One link = one person = one request.
+model RequestLink {
+  id            String    @id @default(cuid())
+  token         String    @unique // the secret part of the address
+  requesterName String
+  departmentId  String
+  contactEmail  String?
+  createdById   String
+  createdAt     DateTime  @default(now())
+  expiresAt     DateTime? @db.Date // last day the empty form can be opened
+  disabledAt    DateTime?
+
+  department Department   @relation(fields: [departmentId], references: [id])
+  createdBy  User         @relation(fields: [createdById], references: [id])
+  request    WorkRequest?
+
+  @@index([createdById])
+}
+
+model WorkRequest {
+  id     String        @id @default(cuid())
+  number Int           @unique @default(autoincrement()) // shown as REQ-2026-0012
+  linkId String        @unique
+  status RequestStatus @default(SUBMITTED)
+
+  // Filled by the requester
+  contactEmail      String?
+  contactPhone      String?
+  title             String
+  workType          WorkType
+  description       String
+  objective         String
+  features          String[]
+  expectedUsers     String?
+  dataSource        String?
+  requestedDeadline DateTime @db.Date
+  requestedPriority Priority
+  urgencyReason     String?
+
+  // Filled by the manager
+  finalPriority Priority?
+  finalDeadline DateTime? @db.Date
+  position      Int? // the task number: 1 = do this first
+  assignedToId  String?
+  managerNote   String?
+
+  // Filled by the developer
+  techNotes      String?
+  techStack      String?
+  estimateHours  Float?
+  completionNote String?
+
+  awaitingReply Boolean   @default(false) // true = a question has no answer yet
+  submittedAt   DateTime  @default(now())
+  approvedAt    DateTime?
+  completedAt   DateTime?
+  closedAt      DateTime?
+  updatedAt     DateTime  @updatedAt
+
+  // So each deadline reminder is sent only once
+  dueSoonSentAt DateTime?
+  overdueSentAt DateTime?
+
+  link          RequestLink    @relation(fields: [linkId], references: [id])
+  assignedTo    User?          @relation(fields: [assignedToId], references: [id])
+  attachments   Attachment[]
+  messages      Message[]
+  activities    Activity[]
+  dailyLogs     DailyLog[]
+  notifications Notification[]
+
+  @@index([status])
+  @@index([assignedToId, position])
+}
+
+// The file itself is on disk. This row remembers where.
+model Attachment {
+  id         String   @id @default(cuid())
+  requestId  String
+  fileName   String // the name the person sees
+  storedName String   @unique // the safe random name on disk
+  size       Int
+  createdAt  DateTime @default(now())
+
+  request WorkRequest @relation(fields: [requestId], references: [id], onDelete: Cascade)
+
+  @@index([requestId])
+}
+
+enum MessageKind {
+  QUERY
+  UPDATE
+  REPLY
+}
+
+model Message {
+  id        String      @id @default(cuid())
+  requestId String
+  authorId  String? // empty = the requester wrote it
+  kind      MessageKind
+  body      String
+  createdAt DateTime    @default(now())
+
+  request WorkRequest @relation(fields: [requestId], references: [id], onDelete: Cascade)
+  author  User?       @relation(fields: [authorId], references: [id])
+
+  @@index([requestId, createdAt])
+}
+
+// History: who did what, and when. Rows are only added, never changed.
+model Activity {
+  id                 String   @id @default(cuid())
+  requestId          String
+  actorId            String? // empty = the requester
+  summary            String
+  remark             String?
+  visibleToRequester Boolean  @default(false)
+  createdAt          DateTime @default(now())
+
+  request WorkRequest @relation(fields: [requestId], references: [id], onDelete: Cascade)
+  actor   User?       @relation(fields: [actorId], references: [id])
+
+  @@index([requestId, createdAt])
+}
+
+// ---------- Daily work ----------
+
+model DailyLog {
+  id          String   @id @default(cuid())
+  userId      String
+  requestId   String
+  date        DateTime @db.Date
+  minutes     Int // whole minutes, so totals are always exact
+  description String
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  user    User        @relation(fields: [userId], references: [id])
+  request WorkRequest @relation(fields: [requestId], references: [id])
+
+  @@index([userId, date])
+  @@index([requestId])
+}
+
+model Notification {
+  id        String    @id @default(cuid())
+  userId    String
+  requestId String?
+  text      String
+  readAt    DateTime?
+  createdAt DateTime  @default(now())
+
+  user    User         @relation(fields: [userId], references: [id])
+  request WorkRequest? @relation(fields: [requestId], references: [id], onDelete: Cascade)
+
+  @@index([userId, readAt])
 }

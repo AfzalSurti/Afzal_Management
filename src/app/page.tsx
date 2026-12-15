@@ -1,51 +1,66 @@
 // This file is the home page. The folder "app" + file "page.tsx" = the URL "/".
-
 import Link from "next/link";
+import { Logo } from "@/components/logo";
 
-// Plain data: one object per type of user in our system.
-const roles = [
+// Plain data: the path every request takes, in order.
+const steps = [
   {
-    name: "Requester",
-    job: "Opens a personal link and fills in the work request.",
+    title: "Request",
+    text: "A department describes the work through a personal link.",
   },
   {
-    name: "Manager",
-    job: "Approves requests, sets priority and order, and closes finished work.",
+    title: "Approve",
+    text: "The manager decides what gets done, and in which order.",
   },
   {
-    name: "Developer",
-    job: "Creates links, does the work, and logs progress every day.",
+    title: "Build",
+    text: "The developer does the work and logs progress every day.",
+  },
+  {
+    title: "Verify",
+    text: "The manager checks the result and closes the request.",
   },
 ];
 
 // A React component is a function that returns what to show on the screen.
 export default function HomePage() {
   return (
-    <main className="mx-auto w-full max-w-3xl px-6 py-16">
-      <h1 className="text-3xl font-semibold">Work Request Management</h1>
-      <p className="mt-3 text-lg opacity-75">
-        One place to request, approve, build and track software work.
+    <main className="mx-auto flex w-full max-w-5xl flex-1 flex-col px-6 py-8">
+      <header className="flex items-center justify-between">
+        <Logo />
+        <Link href="/login" className="btn btn-quiet">
+          Log in
+        </Link>
+      </header>
+
+      <div className="my-auto py-16">
+        <h1 className="max-w-2xl text-4xl font-semibold tracking-tight sm:text-5xl">
+          Every software request, in one clear line.
+        </h1>
+        <p className="mt-5 max-w-xl text-lg text-muted">
+          From the first idea to finished work, everyone can see what is being
+          built, what comes next and what is done.
+        </p>
+
+        <ol className="mt-14 grid gap-x-8 gap-y-10 sm:grid-cols-2 lg:grid-cols-4">
+          {/* .map() turns each step object into one list item. */}
+          {steps.map((step, index) => (
+            <li key={step.title} className="border-t-2 border-accent pt-4">
+              <h2 className="font-semibold">
+                <span className="mr-2 text-accent tabular-nums">
+                  {index + 1}
+                </span>
+                {step.title}
+              </h2>
+              <p className="mt-1.5 text-sm text-muted">{step.text}</p>
+            </li>
+          ))}
+        </ol>
+      </div>
+
+      <p className="border-t border-line pt-5 text-sm text-muted">
+        Need something built? Ask the development team for your request link.
       </p>
-
-      <ul className="mt-10 grid gap-4 sm:grid-cols-3">
-        {/* .map() turns each role object into one card. */}
-        {roles.map((role) => (
-          <li
-            key={role.name}
-            className="rounded-lg border border-gray-400/40 p-5"
-          >
-            <h2 className="font-semibold">{role.name}</h2>
-            <p className="mt-2 text-sm opacity-75">{role.job}</p>
-          </li>
-        ))}
-      </ul>
-
-      <Link
-        href="/login"
-        className="mt-10 inline-block rounded-md bg-blue-700 px-4 py-2 font-medium text-white hover:bg-blue-800"
-      >
-        Log in
-      </Link>
     </main>
   );
 }
