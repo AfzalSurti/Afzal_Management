@@ -1,6 +1,6 @@
 # Work Request Management
 
-One pipeline for software work requests: a requester fills in a form from a link, a manager approves and orders it, and a developer builds it and logs daily progress.
+A simple work tracker. Developers add the works people ask for, then start and end tasks on them with the time, what was done and the progress. The manager sees everything on the dashboard and in reports.
 
 ## Run it
 
@@ -30,9 +30,6 @@ Open http://localhost:3000.
 - [Lesson 2: The database](docs/learn/02-database.md)
 - [Lesson 3: Login and roles](docs/learn/03-login-and-roles.md)
 - [Lesson 4: Deployment](docs/learn/04-deployment.md)
-- [Lesson 5: How a request travels](docs/learn/05-requests.md)
-- [Lesson 6: Daily work, messages and reports](docs/learn/06-daily-work-and-reports.md)
+- [Lesson 5: Works and tasks](docs/learn/05-works-and-tasks.md)
+- [Lesson 6: Dashboards and reports](docs/learn/06-dashboards-and-reports.md)
 
-## Email (optional)
-
-Notifications always appear inside the app. To also send them by email, fill in the `SMTP_` lines in `.env` and restart.

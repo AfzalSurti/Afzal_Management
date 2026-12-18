@@ -2,23 +2,23 @@
 import Link from "next/link";
 import { Logo } from "@/components/logo";
 
-// Plain data: the path every request takes, in order.
+// Plain data: the four steps of the work, in order.
 const steps = [
   {
-    title: "Request",
-    text: "A department describes the work through a personal link.",
+    title: "Add the work",
+    text: "Who needs it, for which department, and in how many days.",
   },
   {
-    title: "Approve",
-    text: "The manager decides what gets done, and in which order.",
+    title: "Start a task",
+    text: "Choose the work and start. A clock counts the time.",
   },
   {
-    title: "Build",
-    text: "The developer does the work and logs progress every day.",
+    title: "End the task",
+    text: "Write what you did and how far the work is.",
   },
   {
-    title: "Verify",
-    text: "The manager checks the result and closes the request.",
+    title: "See the report",
+    text: "You and your manager see the time and progress of every work.",
   },
 ];
 
@@ -35,11 +35,11 @@ export default function HomePage() {
 
       <div className="my-auto py-16">
         <h1 className="max-w-2xl text-4xl font-semibold tracking-tight sm:text-5xl">
-          Every software request, in one clear line.
+          Every work, every task, every hour.
         </h1>
         <p className="mt-5 max-w-xl text-lg text-muted">
-          From the first idea to finished work, everyone can see what is being
-          built, what comes next and what is done.
+          Write down what people ask for and the time you spend on it. Your
+          manager sees the progress without asking.
         </p>
 
         <ol className="mt-14 grid gap-x-8 gap-y-10 sm:grid-cols-2 lg:grid-cols-4">
@@ -59,7 +59,7 @@ export default function HomePage() {
       </div>
 
       <p className="border-t border-line pt-5 text-sm text-muted">
-        Need something built? Ask the development team for your request link.
+        For the development team. Ask your manager for an account.
       </p>
     </main>
   );

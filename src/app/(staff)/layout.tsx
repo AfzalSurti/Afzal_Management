@@ -2,7 +2,6 @@ import Link from "next/link";
 import { logout } from "@/app/login/actions";
 import { Logo } from "@/components/logo";
 import { Nav, type MenuItem } from "@/components/nav";
-import { prisma } from "@/lib/prisma";
 import { requireUser } from "@/lib/session";
 
 // "(staff)" is in brackets, so it groups pages without changing their address.
@@ -11,34 +10,13 @@ export default async function StaffLayout({ children }: LayoutProps<"/">) {
   const user = await requireUser();
   const isManager = user.role === "MANAGER";
 
-  const [unread, toReview, toVerify] = await Promise.all([
-    prisma.notification.count({ where: { userId: user.id, readAt: null } }),
-    isManager
-      ? prisma.workRequest.count({ where: { status: "SUBMITTED" } })
-      : 0,
-    isManager
-      ? prisma.workRequest.count({ where: { status: "COMPLETED" } })
-      : 0,
-  ]);
-
-  const menu: MenuItem[] = isManager
-    ? [
-        { label: "Dashboard", href: "/dashboard" },
-        { label: "Requests", href: "/requests", count: toReview + toVerify },
-        { label: "Task order", href: "/order" },
-        { label: "Request links", href: "/links" },
-        { label: "Work calendar", href: "/calendar" },
-        { label: "Reports", href: "/reports" },
-        { label: "People", href: "/people" },
-      ]
-    : [
-        { label: "Dashboard", href: "/dashboard" },
-        { label: "My tasks", href: "/tasks" },
-        { label: "Daily log", href: "/calendar" },
-        { label: "My contributions", href: "/contributions" },
-        { label: "Request links", href: "/links" },
-      ];
-  menu.push({ label: "Notifications", href: "/notifications", count: unread });
+  const menu: MenuItem[] = [
+    { label: "Dashboard", href: "/dashboard" },
+    { label: "Works", href: "/works" },
+    { label: "Tasks", href: "/tasks" },
+    { label: isManager ? "Reports" : "My report", href: "/reports" },
+  ];
+  if (isManager) menu.push({ label: "People", href: "/people" });
 
   return (
     <div className="flex flex-1 flex-col md:flex-row">

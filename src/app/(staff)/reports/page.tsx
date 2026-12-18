@@ -1,142 +1,138 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { PrintButton } from "@/components/print-button";
+import { BarList, dayName, Figures, OpenWorks } from "@/components/report";
 import { Card, PageHeader } from "@/components/ui";
-import { formatDay, formatHours, isoToDay, todayISO } from "@/lib/dates";
 import { one } from "@/lib/form";
+import { prisma } from "@/lib/prisma";
 import { loadReport, PERIODS } from "@/lib/reports";
-import { requireRole } from "@/lib/session";
+import { requireUser } from "@/lib/session";
 
 export const metadata: Metadata = { title: "Reports" };
 
 export default async function ReportsPage({
   searchParams,
 }: PageProps<"/reports">) {
-  await requireRole("MANAGER");
-  const wanted = one((await searchParams).period) ?? "30";
-  const period = PERIODS[wanted] ? wanted : "30";
-  const report = await loadReport(PERIODS[period].days);
+  const user = await requireUser();
+  const isManager = user.role === "MANAGER";
+  const params = await searchParams;
+  const wanted = one(params.period) ?? "month";
+  const period = Object.hasOwn(PERIODS, wanted) ? wanted : "month";
+
+  // A developer always sees only their own report.
+  const people = isManager
+    ? await prisma.user.findMany({
+        where: { role: "DEVELOPER" },
+        orderBy: { name: "asc" },
+        select: { id: true, name: true },
+      })
+    : [];
+  const asked = one(params.person) ?? "";
+  const personId = isManager
+    ? people.some((person) => person.id === asked)
+      ? asked
+      : ""
+    : user.id;
+  const report = await loadReport(PERIODS[period].days, personId || undefined);
+  const address = (changes: Record<string, string>) =>
+    `?${new URLSearchParams({ period, ...(isManager && personId ? { person: personId } : {}), ...changes })}`;
+  const personName = people.find((person) => person.id === personId)?.name;
 
   return (
     <>
       <PageHeader
-        title="Reports"
-        intro={`${PERIODS[period].label}, up to ${formatDay(isoToDay(todayISO()))}.`}
+        title={
+          isManager
+            ? personName
+              ? `Report: ${personName}`
+              : "Team report"
+            : "My report"
+        }
+        intro={PERIODS[period].label}
       >
         <div className="no-print flex flex-wrap gap-2">
-          <a href="/reports/export" className="btn btn-quiet">
+          <a href={`/reports/export${address({})}`} className="btn btn-quiet">
             Download for Excel
           </a>
           <PrintButton />
         </div>
       </PageHeader>
 
-      <nav aria-label="Period" className="no-print mb-6 flex flex-wrap gap-2">
-        {Object.entries(PERIODS).map(([key, { label }]) => (
-          <Link
-            key={key}
-            href={`/reports?period=${key}`}
-            aria-current={key === period ? "page" : undefined}
-            className={`btn btn-small ${key === period ? "bg-accent-soft text-accent" : "btn-quiet"}`}
-          >
-            {label}
-          </Link>
-        ))}
-      </nav>
+      <div className="no-print mb-6 flex flex-wrap items-center justify-between gap-3">
+        <nav aria-label="Period" className="flex flex-wrap gap-2">
+          {Object.entries(PERIODS).map(([key, { label }]) => (
+            <Link
+              key={key}
+              href={address({ period: key })}
+              aria-current={key === period ? "page" : undefined}
+              className={`btn btn-small ${key === period ? "bg-accent-soft text-accent" : "btn-quiet"}`}
+            >
+              {label}
+            </Link>
+          ))}
+        </nav>
+        {isManager && (
+          <form key={personId} className="flex items-end gap-2">
+            <input type="hidden" name="period" value={period} />
+            <select
+              name="person"
+              aria-label="Person"
+              defaultValue={personId}
+              className="input mt-0 w-auto"
+            >
+              <option value="">Everyone</option>
+              {people.map((person) => (
+                <option key={person.id} value={person.id}>
+                  {person.name}
+                </option>
+              ))}
+            </select>
+            <button className="btn btn-quiet">Show</button>
+          </form>
+        )}
+      </div>
 
-      <dl className="mb-8 grid grid-cols-2 gap-3 lg:grid-cols-4">
-        <Figure label="Requests received" value={report.received} />
-        <Figure label="Requests closed" value={report.closed} />
-        <Figure
-          label="Average days from approval to finished"
-          value={
-            report.averageDays === null
-              ? "No data"
-              : report.averageDays.toFixed(1)
-          }
-        />
-        <Figure
-          label="Finished by the deadline"
-          value={
-            report.withDeadline === 0
-              ? "No data"
-              : `${report.onTime} of ${report.withDeadline}`
-          }
-        />
-      </dl>
+      <div className="mb-8">
+        <Figures report={report} />
+      </div>
 
       <div className="grid items-start gap-6 lg:grid-cols-2">
-        <Card title="Requests by department">
+        {isManager && !personId && (
+          <Card title="Time per person">
+            <BarList
+              rows={report.byPerson}
+              empty="No tasks in this time."
+              link={(key) => address({ person: key })}
+            />
+          </Card>
+        )}
+        <Card title="Time per work">
           <BarList
-            rows={report.byDepartment}
-            format={String}
-            empty="No requests in this period."
+            rows={report.byWork}
+            empty="No tasks in this time."
+            link={(key) => `/works/${key}`}
           />
         </Card>
-        <Card title="Hours by developer">
+        <Card title="Time per department">
+          <BarList rows={report.byDepartment} empty="No tasks in this time." />
+        </Card>
+        <Card title="Time per day">
           <BarList
-            rows={report.byDeveloper}
-            format={formatHours}
-            empty="No work logged."
+            rows={report.byDay.map((row) => ({
+              ...row,
+              name: dayName(row.key),
+            }))}
+            empty="No tasks in this time."
+            link={(key) =>
+              `/tasks?${new URLSearchParams({ day: key, ...(isManager && personId ? { person: personId } : {}) })}`
+            }
+            limit={14}
           />
         </Card>
-        <Card title="Hours by task" className="lg:col-span-2">
-          <BarList
-            rows={report.byTask.slice(0, 15)}
-            format={formatHours}
-            empty="No work logged."
-          />
-          {report.byTask.length > 15 && (
-            <p className="mt-4 text-sm text-muted">
-              Showing the 15 largest of {report.byTask.length} tasks.
-            </p>
-          )}
-        </Card>
+        <div className="lg:col-span-2">
+          <OpenWorks works={report.open} />
+        </div>
       </div>
     </>
-  );
-}
-
-function Figure({ label, value }: { label: string; value: string | number }) {
-  return (
-    <div className="card flex flex-col justify-between gap-1 p-4">
-      <dt className="text-sm text-muted">{label}</dt>
-      <dd className="text-3xl font-semibold">{value}</dd>
-    </div>
-  );
-}
-
-// A bar chart where every bar has its name and value written next to it.
-function BarList({
-  rows,
-  format,
-  empty,
-}: {
-  rows: { id?: string; name: string; value: number }[];
-  format: (value: number) => string;
-  empty: string;
-}) {
-  if (rows.length === 0) return <p className="text-sm text-muted">{empty}</p>;
-  const largest = rows[0].value;
-  return (
-    <ul className="space-y-3 text-sm">
-      {rows.map((row) => (
-        <li
-          key={row.id ?? row.name}
-          title={`${row.name}: ${format(row.value)}`}
-        >
-          <div className="flex justify-between gap-4">
-            <span className="min-w-0 break-words">{row.name}</span>
-            <span className="font-medium whitespace-nowrap tabular-nums">
-              {format(row.value)}
-            </span>
-          </div>
-          <div
-            className="mt-1 h-2 min-w-1 rounded-r bg-accent print:[print-color-adjust:exact]"
-            style={{ width: `${(row.value / largest) * 100}%` }}
-          />
-        </li>
-      ))}
-    </ul>
   );
 }

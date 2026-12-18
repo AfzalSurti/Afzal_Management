@@ -1,103 +1,140 @@
 import type { Metadata } from "next";
-import Link from "next/link";
+import { CurrentTask } from "@/components/current-task";
+import { TaskItem } from "@/components/task-item";
+import { Card, Empty, PageHeader } from "@/components/ui";
 import {
-  Badge,
-  Deadline,
-  Empty,
-  PageHeader,
-  PriorityBadge,
-  StatusBadge,
-} from "@/components/ui";
-import { QUEUE_STATUSES } from "@/lib/labels";
+  addDays,
+  formatDay,
+  formatHours,
+  isoToDay,
+  momentToISO,
+  startOfDay,
+  todayISO,
+} from "@/lib/dates";
+import { day as daySchema, one } from "@/lib/form";
 import { prisma } from "@/lib/prisma";
-import { requireRole } from "@/lib/session";
+import { requireUser } from "@/lib/session";
+import { tasksFor } from "@/lib/works";
 
-export const metadata: Metadata = { title: "My tasks" };
+export const metadata: Metadata = { title: "Tasks" };
 
-export default async function TasksPage() {
-  const user = await requireRole("DEVELOPER");
-  const include = { link: { include: { department: true } } } as const;
-  const [queue, done] = await Promise.all([
-    prisma.workRequest.findMany({
-      where: { assignedToId: user.id, status: { in: QUEUE_STATUSES } },
-      orderBy: { position: "asc" },
-      include,
+export default async function TasksPage({ searchParams }: PageProps<"/tasks">) {
+  const user = await requireUser();
+  const isManager = user.role === "MANAGER";
+  const params = await searchParams;
+  const chosen = daySchema.safeParse(one(params.day));
+  const personId = isManager ? (one(params.person) ?? "") : "";
+
+  // One chosen day, or else the last 14 days.
+  const from = chosen.success ? chosen.data : addDays(todayISO(), -13);
+  const to = chosen.success ? chosen.data : todayISO();
+
+  const [tasks, people] = await Promise.all([
+    prisma.task.findMany({
+      where: {
+        ...tasksFor(user),
+        ...(personId ? { userId: personId } : {}),
+        // A developer's open task is already shown in the box above.
+        ...(isManager ? {} : { endedAt: { not: null } }),
+        startedAt: { gte: startOfDay(from), lt: startOfDay(addDays(to, 1)) },
+      },
+      orderBy: { startedAt: "desc" },
+      include: { user: { select: { name: true } }, work: true },
     }),
-    prisma.workRequest.findMany({
-      where: { assignedToId: user.id, status: { in: ["COMPLETED", "CLOSED"] } },
-      orderBy: { completedAt: "desc" },
-      take: 30,
-      include,
-    }),
+    isManager
+      ? prisma.user.findMany({
+          where: { role: "DEVELOPER" },
+          orderBy: { name: "asc" },
+          select: { id: true, name: true },
+        })
+      : [],
   ]);
+  const days = [...Map.groupBy(tasks, (task) => momentToISO(task.startedAt))];
 
   return (
     <>
       <PageHeader
-        title="My tasks"
-        intro="In the order your manager set. Number 1 comes first."
+        title="Tasks"
+        intro={
+          isManager
+            ? "What each person did, day by day."
+            : "Choose a work and start. When you stop, end the task and write what you did."
+        }
       />
-
-      {queue.length === 0 ? (
-        <Empty title="Your queue is empty">
-          New tasks appear here when the manager approves a request.
-        </Empty>
-      ) : (
-        <ol className="space-y-2">
-          {queue.map((task) => (
-            <li
-              key={task.id}
-              className="card relative flex items-center gap-4 p-4 hover:border-accent"
-            >
-              <span className="w-8 shrink-0 text-center text-2xl font-semibold text-accent tabular-nums">
-                {task.position}
-              </span>
-              <div className="flex min-w-0 flex-1 flex-wrap items-center justify-between gap-x-4 gap-y-2 text-sm">
-                <div className="min-w-0">
-                  {/* after:inset-0 stretches the link over the whole card. */}
-                  <Link
-                    href={`/requests/${task.id}`}
-                    className="text-base font-medium after:absolute after:inset-0"
-                  >
-                    {task.title}
-                  </Link>
-                  <span className="block text-muted">
-                    {task.link.requesterName}, {task.link.department.name}
-                  </span>
-                </div>
-                <div className="flex flex-wrap items-center gap-2">
-                  {task.awaitingReply && (
-                    <Badge tone="warn">Waiting for answer</Badge>
-                  )}
-                  <StatusBadge status={task.status} />
-                  {task.finalPriority && (
-                    <PriorityBadge priority={task.finalPriority} />
-                  )}
-                  {task.finalDeadline && <Deadline date={task.finalDeadline} />}
-                </div>
-              </div>
-            </li>
-          ))}
-        </ol>
+      {!isManager && (
+        <div className="mb-8">
+          <CurrentTask userId={user.id} />
+        </div>
       )}
 
-      {done.length > 0 && (
-        <section className="mt-10">
-          <h2 className="mb-3 font-semibold">Finished</h2>
-          <ul className="card divide-y divide-line">
-            {done.map((task) => (
-              <li
-                key={task.id}
-                className="flex flex-wrap items-center justify-between gap-3 px-4 py-3 text-sm"
-              >
-                <Link href={`/requests/${task.id}`} className="link">
-                  {task.title}
-                </Link>
-                <StatusBadge status={task.status} />
-              </li>
-            ))}
-          </ul>
-        </section>
+      <div className="mb-4 flex flex-wrap items-end justify-between gap-3">
+        <h2 className="text-lg font-semibold">
+          {chosen.success ? formatDay(isoToDay(from), true) : "Last 14 days"}
+        </h2>
+        <form
+          key={`${personId}${from}`}
+          className="flex flex-wrap items-end gap-2"
+        >
+          {isManager && (
+            <select
+              name="person"
+              aria-label="Person"
+              defaultValue={personId}
+              className="input mt-0 w-auto"
+            >
+              <option value="">Everyone</option>
+              {people.map((person) => (
+                <option key={person.id} value={person.id}>
+                  {person.name}
+                </option>
+              ))}
+            </select>
+          )}
+          <input
+            type="date"
+            name="day"
+            aria-label="Day"
+            max={todayISO()}
+            defaultValue={chosen.success ? from : ""}
+            className="input mt-0 w-auto"
+          />
+          <button className="btn btn-quiet">Show</button>
+        </form>
+      </div>
+
+      {days.length === 0 ? (
+        <Empty title="No finished tasks">
+          {isManager
+            ? "Tasks appear here as soon as someone starts one."
+            : "A task appears here after you end it."}
+        </Empty>
+      ) : (
+        <div className="space-y-6">
+          {days.map(([iso, list]) => (
+            <Card
+              key={iso}
+              title={formatDay(isoToDay(iso), true)}
+              action={
+                <span className="font-semibold tabular-nums">
+                  {formatHours(
+                    list.reduce((sum, task) => sum + (task.minutes ?? 0), 0),
+                  )}
+                </span>
+              }
+            >
+              <ul className="divide-y divide-line">
+                {list.map((task) => (
+                  <TaskItem
+                    key={task.id}
+                    task={task}
+                    canEdit={task.userId === user.id}
+                    showPerson={isManager}
+                  />
+                ))}
+              </ul>
+            </Card>
+          ))}
+        </div>
       )}
     </>
   );

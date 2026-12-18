@@ -4,7 +4,7 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useState, type ReactNode } from "react";
 
-export type MenuItem = { label: string; href: string; count?: number };
+export type MenuItem = { label: string; href: string };
 
 // children = what stands below the menu (the person and "Log out").
 export function Nav({
@@ -18,7 +18,7 @@ export function Nav({
   const router = useRouter();
   const [open, setOpen] = useState(false); // only matters on phones
 
-  // Get fresh counts when the person comes back to this tab.
+  // Show fresh numbers when the person comes back to this tab.
   useEffect(() => {
     const onVisible = () => {
       if (document.visibilityState === "visible") router.refresh();
@@ -26,8 +26,6 @@ export function Nav({
     document.addEventListener("visibilitychange", onVisible);
     return () => document.removeEventListener("visibilitychange", onVisible);
   }, [router]);
-
-  const news = items.some((item) => item.count);
 
   return (
     <nav aria-label="Main menu" className="flex flex-1 flex-col">
@@ -39,11 +37,6 @@ export function Nav({
         onClick={() => setOpen(!open)}
       >
         {open ? "Close" : "Menu"}
-        {news && !open && (
-          <span className="size-2 rounded-full bg-accent">
-            <span className="sr-only">(something is new)</span>
-          </span>
-        )}
       </button>
       <div
         id="main-menu"
@@ -66,11 +59,6 @@ export function Nav({
                   }`}
                 >
                   {item.label}
-                  {Boolean(item.count) && (
-                    <span className="rounded bg-accent px-1.5 text-xs font-semibold text-on-accent tabular-nums">
-                      {item.count}
-                    </span>
-                  )}
                 </Link>
               </li>
             );

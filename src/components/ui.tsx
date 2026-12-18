@@ -1,8 +1,8 @@
 // Small building blocks used on many screens.
 import type { ReactNode } from "react";
-import type { Priority, RequestStatus } from "@/generated/prisma/enums";
 import { daysFromToday, deadlineText, formatDay } from "@/lib/dates";
-import { PRIORITY, STATUS, type Tone } from "@/lib/labels";
+
+export type Tone = "neutral" | "info" | "warn" | "good" | "bad";
 
 const TONES: Record<Tone, string> = {
   neutral: "bg-sunken text-ink",
@@ -22,13 +22,27 @@ export function Badge({ tone, children }: { tone: Tone; children: ReactNode }) {
   );
 }
 
-export const StatusBadge = ({ status }: { status: RequestStatus }) => (
-  <Badge tone={STATUS[status].tone}>{STATUS[status].label}</Badge>
-);
-
-export const PriorityBadge = ({ priority }: { priority: Priority }) => (
-  <Badge tone={PRIORITY[priority].tone}>{PRIORITY[priority].label}</Badge>
-);
+// A bar from 0 to 100 with the number next to it.
+export function Progress({ value }: { value: number }) {
+  return (
+    <span className="flex items-center gap-2">
+      <span
+        role="progressbar"
+        aria-label="Progress"
+        aria-valuenow={value}
+        aria-valuemin={0}
+        aria-valuemax={100}
+        className="h-2 w-24 shrink-0 overflow-hidden rounded-full bg-sunken"
+      >
+        <span
+          className="block h-full rounded-full bg-accent print:[print-color-adjust:exact]"
+          style={{ width: `${value}%` }}
+        />
+      </span>
+      <span className="text-sm tabular-nums">{value}%</span>
+    </span>
+  );
+}
 
 // Shows the date and, while work is open, how much time is left.
 export function Deadline({

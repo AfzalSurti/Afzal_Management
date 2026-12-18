@@ -60,9 +60,9 @@ The starter was created in a temporary folder and copied here, because npm packa
 |---|---|
 | `src/app/page.tsx` | `/` |
 | `src/app/login/page.tsx` | `/login` |
-| `src/app/r/[token]/page.tsx` | `/r/anything` |
+| `src/app/(staff)/works/[id]/page.tsx` | `/works/anything` |
 
-- `[token]` means "this part changes". That is how each requester gets a personal link.
+- `[id]` means "this part changes". That is how one page shows every work: `/works/abc` and `/works/xyz`.
 - A folder in round brackets, like `(staff)`, only groups pages. It is not part of the URL, so `src/app/(staff)/tasks/page.tsx` is `/tasks`.
 
 ## 6. Reading our home page

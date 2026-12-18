@@ -1,6 +1,6 @@
 // Two kinds of time in this app:
-//  - a DAY ("2026-12-15"): deadlines and daily logs. Stored as midnight UTC.
-//  - a MOMENT (date + clock time): when something happened.
+//  - a DAY ("2026-12-15"): the day a work is needed. Stored as midnight UTC.
+//  - a MOMENT (date + clock time): when a task started or ended.
 // "Today" must mean today in India, even though the server clock uses UTC.
 const TIME_ZONE = "Asia/Kolkata";
 
@@ -47,36 +47,16 @@ export function formatMoment(moment: Date) {
   }).format(moment);
 }
 
-export function formatMonth(month: string) {
+export function formatTime(moment: Date) {
   return new Intl.DateTimeFormat("en-IN", {
-    month: "long",
-    year: "numeric",
-    timeZone: "UTC",
-  }).format(isoToDay(`${month}-01`));
-}
-
-export function shiftMonth(month: string, by: number) {
-  const day = isoToDay(`${month}-01`);
-  day.setUTCMonth(day.getUTCMonth() + by);
-  return dayToISO(day).slice(0, 7);
+    hour: "numeric",
+    minute: "2-digit",
+    timeZone: TIME_ZONE,
+  }).format(moment);
 }
 
 // The moment a day starts in India (UTC+5:30, no summer time).
 export const startOfDay = (iso: string) => new Date(`${iso}T00:00:00+05:30`);
-
-// All days shown on a month page, Monday first, in full weeks.
-export function monthDays(month: string) {
-  const first = isoToDay(`${month}-01`);
-  const mondayOffset = (first.getUTCDay() + 6) % 7;
-  const last = addDays(`${shiftMonth(month, 1)}-01`, -1);
-  const days: string[] = [];
-  let day = addDays(`${month}-01`, -mondayOffset);
-  while (day <= last || days.length % 7 !== 0) {
-    days.push(day);
-    day = addDays(day, 1);
-  }
-  return days;
-}
 
 export function startOfWeek(iso: string) {
   return addDays(iso, -((isoToDay(iso).getUTCDay() + 6) % 7));

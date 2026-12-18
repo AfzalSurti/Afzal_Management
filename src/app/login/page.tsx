@@ -21,8 +21,7 @@ export default async function LoginPage() {
         <LoginForm />
       </div>
       <p className="mt-5 text-sm text-muted">
-        Forgot your password? Ask your manager to set a new one. Sent a request?
-        Open the link you were given to follow it.
+        Forgot your password? Ask your manager to set a new one.
       </p>
     </main>
   );

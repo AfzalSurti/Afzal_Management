@@ -27,7 +27,6 @@ export default async function PeoplePage() {
     }),
     prisma.department.findMany({
       orderBy: { name: "asc" },
-      include: { _count: { select: { links: true } } },
     }),
   ]);
 
@@ -35,7 +34,7 @@ export default async function PeoplePage() {
     <>
       <PageHeader
         title="People"
-        intro="Who can log in, and which departments can ask for work."
+        intro="Who can log in, and the departments offered when a work is added."
       />
 
       <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_21rem]">
@@ -161,7 +160,7 @@ export default async function PeoplePage() {
                       >
                         Save
                       </SubmitButton>
-                      {department._count.links === 0 && (
+                      {
                         <SubmitButton
                           small
                           look="danger"
@@ -171,7 +170,7 @@ export default async function PeoplePage() {
                         >
                           Delete
                         </SubmitButton>
-                      )}
+                      }
                     </div>
                   </ActionForm>
                 </li>

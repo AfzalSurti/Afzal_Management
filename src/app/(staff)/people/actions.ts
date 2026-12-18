@@ -129,12 +129,8 @@ export async function editDepartment(
   if (problem) return problem;
 
   if (data.intent === "delete") {
-    // Only empty departments, so old requests keep their department name.
-    const deleted = await prisma.department.deleteMany({
-      where: { id: data.id, links: { none: {} } },
-    });
-    if (!deleted.count)
-      return { error: "It has request links, so it can't be deleted." };
+    // Works keep their department as text, so nothing is lost.
+    await prisma.department.deleteMany({ where: { id: data.id } });
   } else {
     try {
       await prisma.department.updateMany({

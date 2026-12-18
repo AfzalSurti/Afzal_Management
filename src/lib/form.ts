@@ -36,19 +36,6 @@ export const requiredText = (max: number) =>
     .min(1, "Please fill this in.")
     .max(max, `Please keep this under ${max} characters.`);
 
-export const optionalText = (max: number) =>
-  z
-    .string()
-    .trim()
-    .max(max, `Please keep this under ${max} characters.`)
-    .optional()
-    .transform((value) => value || null);
-
-export const optionalEmail = z
-  .union([z.literal(""), z.email("Please enter a valid email.").max(200)])
-  .optional()
-  .transform((value) => value || null);
-
 export const day = z.iso.date("Please choose a date.");
 
 export const newPassword = z

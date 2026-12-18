@@ -7,13 +7,10 @@ import {
   useContext,
   useId,
   useRef,
-  useState,
   type ComponentProps,
   type ReactNode,
 } from "react";
 import type { FormAction, FormState } from "@/lib/form";
-
-const MAX_UPLOAD = 10 * 1024 * 1024;
 
 const FormContext = createContext<{ state: FormState; pending: boolean }>({
   state: {},
@@ -34,7 +31,6 @@ export function ActionForm({
   resetOnSuccess?: boolean;
 }) {
   const formRef = useRef<HTMLFormElement>(null);
-  const [clientError, setClientError] = useState<string>();
   const [state, run, pending] = useActionState<FormState, FormData>(
     async (previous, formData) => {
       const next = await action(previous, formData);
@@ -43,7 +39,7 @@ export function ActionForm({
     },
     {},
   );
-  const error = clientError ?? state.error;
+  const error = state.error;
 
   return (
     <FormContext value={{ state, pending }}>
@@ -58,17 +54,6 @@ export function ActionForm({
           if (pending) return; // ignore a double click
           const submitter = (event.nativeEvent as SubmitEvent).submitter;
           const data = new FormData(event.currentTarget, submitter);
-          const size = data
-            .getAll("files")
-            .reduce(
-              (sum, file) => sum + (file instanceof File ? file.size : 0),
-              0,
-            );
-          if (size > MAX_UPLOAD) {
-            setClientError("The files together are larger than 10 MB.");
-            return;
-          }
-          setClientError(undefined);
           startTransition(() => run(data));
         }}
       >

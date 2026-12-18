@@ -1,84 +1,101 @@
 import "server-only";
-import {
-  addDays,
-  dayToISO,
-  isoToDay,
-  momentToISO,
-  startOfDay,
-  todayISO,
-} from "@/lib/dates";
+import { addDays, momentToISO, startOfDay, todayISO } from "@/lib/dates";
 import { prisma } from "@/lib/prisma";
 
 export const PERIODS: Record<string, { label: string; days: number | null }> = {
-  "30": { label: "Last 30 days", days: 30 },
-  "90": { label: "Last 90 days", days: 90 },
-  "365": { label: "Last 12 months", days: 365 },
+  today: { label: "Today", days: 1 },
+  week: { label: "Last 7 days", days: 7 },
+  month: { label: "Last 30 days", days: 30 },
   all: { label: "All time", days: null },
 };
 
-const DAY_MS = 86_400_000;
+export const periodStart = (days: number | null) =>
+  startOfDay(days ? addDays(todayISO(), -(days - 1)) : "2000-01-01");
 
-function addUp(rows: { name: string; value: number }[]) {
-  const totals = new Map<string, number>();
-  for (const { name, value } of rows)
-    totals.set(name, (totals.get(name) ?? 0) + value);
+// Adds up the values per name, biggest first.
+function addUp(rows: { key: string; name: string; value: number }[]) {
+  const totals = new Map<string, { name: string; value: number }>();
+  for (const { key, name, value } of rows) {
+    const row = totals.get(key) ?? { name, value: 0 };
+    row.value += value;
+    totals.set(key, row);
+  }
   return [...totals]
-    .map(([name, value]) => ({ name, value }))
+    .map(([key, row]) => ({ key, ...row }))
     .sort((a, b) => b.value - a.value);
 }
 
-export async function loadReport(days: number | null) {
-  const from = days ? addDays(todayISO(), -(days - 1)) : "2000-01-01";
-  const [received, finished, logs] = await Promise.all([
-    prisma.workRequest.findMany({
-      where: { submittedAt: { gte: startOfDay(from) } },
-      select: { link: { select: { department: { select: { name: true } } } } },
-    }),
-    prisma.workRequest.findMany({
-      where: { status: "CLOSED", closedAt: { gte: startOfDay(from) } },
-      select: { approvedAt: true, completedAt: true, finalDeadline: true },
-    }),
-    prisma.dailyLog.findMany({
-      where: { date: { gte: isoToDay(from) } },
+// userId = only this person's numbers. Empty = everyone.
+export async function loadReport(days: number | null, userId?: string) {
+  const from = periodStart(days);
+  const [tasks, added, finished, open] = await Promise.all([
+    prisma.task.findMany({
+      where: { userId, endedAt: { not: null }, startedAt: { gte: from } },
       select: {
         minutes: true,
-        user: { select: { name: true } },
-        request: { select: { id: true, title: true } },
+        startedAt: true,
+        user: { select: { id: true, name: true } },
+        work: { select: { id: true, title: true, department: true } },
       },
+    }),
+    prisma.work.count({
+      where: { createdById: userId, createdAt: { gte: from } },
+    }),
+    prisma.work.findMany({
+      where: { createdById: userId, finishedAt: { gte: from } },
+      select: { finishedAt: true, dueDate: true },
+    }),
+    prisma.work.findMany({
+      where: { createdById: userId, finishedAt: null },
+      select: {
+        id: true,
+        title: true,
+        personName: true,
+        dueDate: true,
+        progress: true,
+      },
+      orderBy: { dueDate: "asc" },
     }),
   ]);
 
-  const buildDays = finished.flatMap((r) =>
-    r.approvedAt && r.completedAt
-      ? [(r.completedAt.getTime() - r.approvedAt.getTime()) / DAY_MS]
-      : [],
-  );
-  const withDeadline = finished.filter((r) => r.completedAt && r.finalDeadline);
-  const onTime = withDeadline.filter(
-    (r) => momentToISO(r.completedAt!) <= dayToISO(r.finalDeadline!),
-  ).length;
-
-  // Two tasks can share a title, so add up by id and show the title after.
-  const titles = new Map(
-    logs.map((log) => [log.request.id, log.request.title]),
-  );
-
+  const minutes = (task: (typeof tasks)[number]) => task.minutes ?? 0;
   return {
-    received: received.length,
-    closed: finished.length,
-    averageDays: buildDays.length
-      ? buildDays.reduce((sum, d) => sum + d, 0) / buildDays.length
-      : null,
-    onTime,
-    withDeadline: withDeadline.length,
+    minutes: tasks.reduce((sum, task) => sum + minutes(task), 0),
+    taskCount: tasks.length,
+    added,
+    finished: finished.length,
+    onTime: finished.filter(
+      (work) =>
+        momentToISO(work.finishedAt!) <=
+        work.dueDate.toISOString().slice(0, 10),
+    ).length,
+    open,
+    byPerson: addUp(
+      tasks.map((t) => ({
+        key: t.user.id,
+        name: t.user.name,
+        value: minutes(t),
+      })),
+    ),
+    byWork: addUp(
+      tasks.map((t) => ({
+        key: t.work.id,
+        name: t.work.title,
+        value: minutes(t),
+      })),
+    ),
     byDepartment: addUp(
-      received.map((r) => ({ name: r.link.department.name, value: 1 })),
+      tasks.map((t) => ({
+        key: t.work.department,
+        name: t.work.department,
+        value: minutes(t),
+      })),
     ),
-    byDeveloper: addUp(
-      logs.map((log) => ({ name: log.user.name, value: log.minutes })),
-    ),
-    byTask: addUp(
-      logs.map((log) => ({ name: log.request.id, value: log.minutes })),
-    ).map(({ name, value }) => ({ id: name, name: titles.get(name)!, value })),
+    byDay: addUp(
+      tasks.map((t) => {
+        const day = momentToISO(t.startedAt);
+        return { key: day, name: day, value: minutes(t) };
+      }),
+    ).sort((a, b) => b.key.localeCompare(a.key)),
   };
 }
