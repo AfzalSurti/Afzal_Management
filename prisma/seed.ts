@@ -38,7 +38,7 @@ async function main() {
     required("SEED_MANAGER_PASSWORD"),
   );
   await saveUser(
-    "Test Developer",
+    "Afzal Surti",
     "DEVELOPER",
     required("SEED_DEVELOPER_EMAIL"),
     required("SEED_DEVELOPER_PASSWORD"),
