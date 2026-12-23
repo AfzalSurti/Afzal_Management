@@ -32,7 +32,7 @@ async function saveUser(
 
 async function main() {
   await saveUser(
-    "Test Manager",
+    "Zulfikar Petiwala",
     "MANAGER",
     required("SEED_MANAGER_EMAIL"),
     required("SEED_MANAGER_PASSWORD"),
