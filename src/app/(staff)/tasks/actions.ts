@@ -50,14 +50,32 @@ export async function startTask(
   formData: FormData,
 ): Promise<FormState> {
   const user = await requireRole("DEVELOPER");
+
+  // Started from the Plan page? Then the plan says which work it is.
+  const planId = formData.get("planId");
+  const plan = planId
+    ? await prisma.plan.findFirst({
+        where: { id: String(planId), userId: user.id },
+      })
+    : null;
+  if (planId && !plan) return { error: "This plan was not found." };
+
   const work = await prisma.work.findFirst({
-    where: { id: String(formData.get("workId")), createdById: user.id },
+    where: {
+      id: plan ? plan.workId : String(formData.get("workId")),
+      createdById: user.id,
+    },
   });
   if (!work) return { error: "Choose a work first." };
 
   try {
     await prisma.task.create({
-      data: { workId: work.id, userId: user.id, openFor: user.id },
+      data: {
+        workId: work.id,
+        userId: user.id,
+        openFor: user.id,
+        planId: plan?.id,
+      },
     });
   } catch (error) {
     // openFor must be unique, so a second open task is refused (P2002).

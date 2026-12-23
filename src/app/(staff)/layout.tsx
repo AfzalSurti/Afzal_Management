@@ -12,6 +12,7 @@ export default async function StaffLayout({ children }: LayoutProps<"/">) {
 
   const menu: MenuItem[] = [
     { label: "Dashboard", href: "/dashboard" },
+    { label: "Plan", href: "/plan" },
     { label: "Works", href: "/works" },
     { label: "Tasks", href: "/tasks" },
     { label: isManager ? "Reports" : "My report", href: "/reports" },

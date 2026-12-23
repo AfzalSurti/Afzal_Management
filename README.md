@@ -32,4 +32,5 @@ Open http://localhost:3000.
 - [Lesson 4: Deployment](docs/learn/04-deployment.md)
 - [Lesson 5: Works and tasks](docs/learn/05-works-and-tasks.md)
 - [Lesson 6: Dashboards and reports](docs/learn/06-dashboards-and-reports.md)
+- [Lesson 7: The Plan page](docs/learn/07-plan.md)
 

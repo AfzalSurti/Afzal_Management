@@ -28,6 +28,7 @@ model User {
 
   works Work[]
   tasks Task[]
+  plans Plan[]
 }
 
 // Only suggestions for the "Department" box. Any other name can be typed too.
@@ -55,6 +56,7 @@ model Work {
 
   createdBy User   @relation(fields: [createdById], references: [id])
   tasks     Task[]
+  plans     Plan[]
 
   @@index([createdById, finishedAt])
 }
@@ -70,13 +72,39 @@ model Task {
   description String? // what was done
   progress    Int? // progress of the work after this task
 
+  planId String? // the plan this task was started from, if any
+
   // The user's id while the task is open, empty after. Because it must be
   // unique, the database itself allows only one open task per person.
   openFor String? @unique
 
-  work Work @relation(fields: [workId], references: [id], onDelete: Cascade)
-  user User @relation(fields: [userId], references: [id])
+  work Work  @relation(fields: [workId], references: [id], onDelete: Cascade)
+  user User  @relation(fields: [userId], references: [id])
+  plan Plan? @relation(fields: [planId], references: [id], onDelete: SetNull)
 
   @@index([userId, startedAt])
   @@index([workId])
+  @@index([planId])
+}
+
+// Something a developer plans to do on one day. The manager decides the
+// order (0 = do it first) and how long it may take.
+model Plan {
+  id          String    @id @default(cuid())
+  day         DateTime  @db.Date
+  workId      String
+  userId      String // the developer who will do it
+  description String // what to do
+  position    Int? // the manager's order: 0 first, then 1, 2… Empty = not decided yet
+  minutes     Int? // time the manager gives, in minutes. Empty = not decided yet
+  note        String? // the manager's remark
+  decidedAt   DateTime? // when the manager last saved a decision
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+
+  work  Work   @relation(fields: [workId], references: [id], onDelete: Cascade)
+  user  User   @relation(fields: [userId], references: [id])
+  tasks Task[]
+
+  @@index([day, userId])
 }
